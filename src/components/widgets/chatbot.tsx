@@ -78,6 +78,16 @@ export default function Chatbot({
     "feedback": "Just give the summary of given feedback by the users from different applications",
   }
 
+  const _data_sections = {
+    "hero": [],
+    "about": [],
+    "experience": expr,
+    "certifications": achievements,
+    "projects": projects,
+    "blogs": blogs,
+    "feedback": []
+  }
+
   const chatResults = useRef<HTMLDivElement | null>(null)
   const [chat, setChat] = useState("")
   const [sending, setSending] = useState(false)
@@ -164,20 +174,7 @@ export default function Chatbot({
         },
         {
           role: "system",
-          content: `Context: Ryann Kim's projects ${JSON.stringify(projects)}`
-        }, {
-          role: "system",
-          content: `Context: Ryann Kim's Blogs ${JSON.stringify(blogs)}`
-        }, {
-          role: "system",
-          content: `Context: Ryann Kim's activities and experiences ever since he was started ${JSON.stringify(expr)}`
-        }, {
-          role: "system",
-          content: `Context: Ryann Kim's Certifications ${JSON.stringify(achievements)}`
-        },
-        {
-          role: "system",
-          content: `Context: Rely on this data of what you may response to user for each section ${JSON.stringify(_sections)}. You may ignore this if the question is not related to this
+          content: `Context: Rely on this data of what you may response to user for each section ${JSON.stringify(_sections)} with this data ${JSON.stringify(_data_sections)}. You may ignore this if the question is not related to this
           The visitor is currently looking at the ${lookingAt} section.`.trim()
         }, {
           role: "system",
