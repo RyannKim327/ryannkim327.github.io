@@ -1,237 +1,165 @@
-import type { api, json } from "@/interface";
-import axios from "axios";
-import { wrapper } from "axios-cookiejar-support";
-import { CookieJar } from "tough-cookie";
-import { session } from "./storage";
+import axios from "axios"
 
-const jar = new CookieJar();
-const local = false
+const URL = "https://portfolio-backend-pi-nine.vercel.app"
 
-const URL = local ? "http://localhost:8000" : "https://portfolio-backend-pi-nine.vercel.app";
+const client = axios.create({
+  baseURL: URL,
+  withCredentials: true,
+})
 
-const base = wrapper(
-  axios.create({
-    baseURL: URL,
-    jar,
-    withCredentials: true,
-  }),
-);
-
-function response(data: any, status: number): api {
+export async function get<T>(
+  endpoint: string,
+  params?: Record<string, unknown>,
+  attempt = 0,
+): Promise<T | null> {
   try {
-    if (status >= 200 && status < 300) {
-      if (Array.isArray(data)) {
-        return {
-          message: "Data fetched",
-          data,
-        };
-      } else if (data && typeof data === "object") {
-        return {
-          message: "Data fetched",
-          ...data,
-        };
-      }
+    const { data } = await client.get(endpoint, { params })
+    return (data && typeof data === "object" && "data" in data
+      ? data.data
+      : data) as T
+  } catch (error) {
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+      return get<T>(endpoint, params, attempt + 1)
     }
-    const errorMessage =
-      data && typeof data === "object" && "error" in data && data.error
-        ? String(data.error)
-        : "Something went wrong";
-    throw new Error(errorMessage);
-  } catch (e) {
+    console.error(`GET ${endpoint} failed`, error)
+    return null
+  }
+}
+
+export interface AdminResult<T = unknown> {
+  error?: string
+  message?: string
+  data?: T
+  code?: string
+  time?: number
+  status?: number
+  [key: string]: unknown
+}
+
+function normalizeResult<T>(data: unknown, _status: number): AdminResult<T> {
+  if (Array.isArray(data)) {
+    return { message: "Data fetched", data: data as T }
+  }
+  if (data && typeof data === "object") {
     return {
-      error: e instanceof Error ? e.message : String(e),
-    };
-  }
-}
-
-export async function get(
-  endpoint: string,
-  params?: Record<string, any> | api | api[],
-): Promise<api> {
-  let code = 0;
-  try {
-    const { data, status } = await base.get(endpoint, {
-      params,
-      withCredentials: true,
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
-  }
-}
-
-export async function adminGet(
-  endpoint: string,
-  adminCode: string,
-  params?: Record<string, any> | api | api[],
-): Promise<api> {
-  if (!adminCode || adminCode.trim() === "") {
-    return {
-      error: "No Code Inserted",
-    };
-  }
-  let code = 0;
-  try {
-    const { data, status } = await base.get(endpoint, {
-      params,
-      withCredentials: true,
-      headers: {
-        "X-API-Key": adminCode,
-      },
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
-  }
-}
-
-export async function post(
-  endpoint: string,
-  body?: any,
-  params?: Record<string, any> | api | api[],
-): Promise<api> {
-  let code = 0;
-  try {
-    if (!session("token")) {
-      try {
-        const { data } = await base.get("set-cookie");
-        session("token", data.token)
-      } catch {
-        // Ignore if set-cookie is not implemented or already set
-      }
+      message: "Data fetched",
+      ...(data as Record<string, unknown>),
     }
+  }
+  return { message: "Data fetched", data: data as T }
+}
 
-    const { data, status } = await base.post(endpoint, body, {
-      params,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
+function errorResult<T>(error: unknown): AdminResult<T> {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status ?? 500
+    const data = error.response?.data
+    if (data && typeof data === "object" && "error" in data) {
+      return { error: String((data as { error: unknown }).error), status }
+    }
+    return { error: error.message || "Request failed", status }
+  }
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    status: 500,
   }
 }
 
-export async function adminPost(
+async function adminRequest<T>(
+  method: "get" | "post" | "put",
   endpoint: string,
-  adminCode: string,
-  params?: any,
-): Promise<api> {
-  if (!adminCode || adminCode.trim() === "") {
-    return {
-      error: "No Code Inserted",
-    };
+  code: string,
+  body?: unknown,
+  params?: Record<string, unknown>,
+  multipart = false,
+): Promise<AdminResult<T>> {
+  if (!code.trim()) {
+    return { error: "Admin session is missing. Please log in again." }
   }
-  let code = 0;
+
   try {
-    const { data, status } = await base.post(endpoint, params, {
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-API-Key": adminCode,
-      },
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
+    const { data, status } = await client.request({
+      method,
+      url: endpoint,
+      data: body,
+      params,
+      headers: multipart
+        ? { "X-API-Key": code }
+        : {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            "X-API-Key": code,
+          },
+    })
+    return normalizeResult<T>(data, status)
+  } catch (error) {
+    return errorResult<T>(error)
   }
 }
 
-export async function adminPostMultipart(
+export async function login(key: string): Promise<AdminResult> {
+  try {
+    await client.get("set-cookie")
+  } catch {
+    // Continue: the API may already have a valid session.
+  }
+
+  try {
+    const { data, status } = await client.post(
+      "admin",
+      { key },
+      {
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      },
+    )
+    return normalizeResult(data, status)
+  } catch (error) {
+    return errorResult(error)
+  }
+}
+
+export function adminGet<T>(
   endpoint: string,
-  adminCode: string,
+  code: string,
+  params?: Record<string, unknown>,
+) {
+  return adminRequest<T>("get", endpoint, code, undefined, params)
+}
+
+export function adminPost<T>(endpoint: string, code: string, body?: unknown) {
+  return adminRequest<T>("post", endpoint, code, body)
+}
+
+export function adminPut<T>(endpoint: string, code: string, body?: unknown) {
+  return adminRequest<T>("put", endpoint, code, body)
+}
+
+export function adminPostMultipart<T>(
+  endpoint: string,
+  code: string,
   formData: FormData,
-): Promise<api> {
-  if (!adminCode || adminCode.trim() === "") {
-    return {
-      error: "No Code Inserted",
-    };
-  }
-  let code = 0;
-  try {
-    const { data, status } = await base.post(endpoint, formData, {
-      headers: {
-        "X-API-Key": adminCode,
-      },
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
-  }
-}
-
-export async function adminPut(
-  endpoint: string,
-  adminCode: string,
-  params?: any,
-): Promise<api> {
-  if (!adminCode || adminCode.trim() === "") {
-    return {
-      error: "No Code Inserted",
-    };
-  }
-  let code = 0;
-  try {
-    const { data, status } = await base.put(endpoint, params, {
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-API-Key": adminCode,
-      },
-    });
-    code = status;
-    return response(data, status);
-  } catch (e: any) {
-    const status = e?.response?.status ?? code ?? 500;
-    const errorData =
-      e?.response?.data ?? { error: e?.message ?? "Request failed" };
-    return response(errorData, status);
-  }
+) {
+  return adminRequest<T>("post", endpoint, code, formData, undefined, true)
 }
 
 export function retrieval(
   endpoint: string,
-  params?: Record<string, any> | json,
+  params?: Record<string, unknown>,
 ): string {
-  let url = URL;
-  if (!url.endsWith("/") && endpoint !== "" && !endpoint.startsWith("/")) {
-    url += "/";
-  }
+  const target = endpoint.startsWith("/") ? endpoint : `/${endpoint}`
+  const search = new URLSearchParams()
 
-  let finalEndpoint = endpoint;
-  if (params && typeof params === "object") {
-    const searchParams = new URLSearchParams();
+  if (params) {
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== null) {
-        searchParams.append(key, String(value));
+        search.append(key, String(value))
       }
     }
-    const query = searchParams.toString();
-    if (query) {
-      finalEndpoint += (finalEndpoint.includes("?") ? "&" : "?") + query;
-    }
   }
-  return `${url}${finalEndpoint}`;
+
+  const query = search.toString()
+  return `${URL}${target}${query ? `?${query}` : ""}`
 }

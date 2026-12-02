@@ -22,7 +22,7 @@ function renderInlineCore(s: string): string {
   // Highlight == ==
   out = out.replace(/==([^=\n]+?)==/g, (_m, inner: string) =>
     store(
-      `<mark class="rounded bg-secondary-container px-1">${inner}</mark>`,
+      `<mark class="rounded bg-accent/20 px-1">${inner}</mark>`,
     ),
   );
 
@@ -81,7 +81,7 @@ export function renderInline(text: string): string {
   // 1) Inline code — fully protected
   out = out.replace(/`([^`\n]+?)`/g, (_m, inner: string) =>
     store(
-      `<code class="rounded bg-surface-container px-1 py-0.5 text-[12px] font-mono">${inner}</code>`,
+      `<code class="rounded bg-ink/5 px-1 py-0.5 text-[12px] font-mono">${inner}</code>`,
     ),
   );
 
@@ -92,7 +92,7 @@ export function renderInline(text: string): string {
       const formattedLabel = renderInlineCore(label);
 
       return store(
-        `<a href="${url}" target="_blank" rel="noreferrer" class="font-medium text-primary hover:underline">${formattedLabel}</a>`,
+        `<a href="${url}" target="_blank" rel="noreferrer" class="font-medium text-accent hover:underline">${formattedLabel}</a>`,
       );
     },
   );
@@ -102,7 +102,7 @@ export function renderInline(text: string): string {
     /(^|\s)(https?:\/\/[^\s<]+)/g,
     (_m, pre: string, url: string) => {
       const token = store(
-        `<a href="${url}" target="_blank" rel="noreferrer" class="font-medium text-primary hover:underline">${url}</a>`,
+        `<a href="${url}" target="_blank" rel="noreferrer" class="font-medium text-accent hover:underline">${url}</a>`,
       );
 
       return `${pre}${token}`;
@@ -120,7 +120,7 @@ export function renderInline(text: string): string {
 
 export function markdownToHtml(md: string): string {
   if (!md.trim()) {
-    return '<p class="text-on-surface-variant italic">No content.</p>';
+    return '<p class="text-muted italic">No content.</p>';
   }
 
   const lines = md.split(/\r?\n/);
@@ -167,7 +167,7 @@ export function markdownToHtml(md: string): string {
         : '';
 
       html.push(
-        `<pre class="scrollbar-none overflow-auto rounded-xl bg-surface-container p-3 text-xs font-mono"><code class="${languageClass.trim()}">${code}</code></pre>`,
+        `<pre class="scrollbar-none overflow-auto rounded-xl bg-ink/5 p-3 text-xs font-mono"><code class="${languageClass.trim()}">${code}</code></pre>`,
       );
 
       continue;
@@ -278,7 +278,7 @@ export function markdownToHtml(md: string): string {
         .join('\n');
 
       html.push(
-        `<blockquote class="mt-2 border-l-4 border-primary/30 bg-primary-container/10 px-3 py-2 text-sm italic">${renderInline(
+        `<blockquote class="mt-2 border-l-4 border-accent/40 bg-accent/10 px-3 py-2 text-sm italic">${renderInline(
           linesContent,
         ).replace(/\n/g, '<br/>')}</blockquote>`,
       );
