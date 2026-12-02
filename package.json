@@ -1,5 +1,5 @@
 {
-  "name": "portfolio-redefine",
+  "name": "portfolio-anime",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,31 +7,20 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -b redefine -d dist --cname ryannkim327.is-a.dev",
-    "test": "npx jest"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.1",
-    "axios-cookiejar-support": "^7.0.0",
-    "gh-pages": "^6.3.0",
-    "lucide-react": "^1.84.0",
-    "page-mascot": "^0.1.0",
+    "lucide-react": "^1.86.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.3",
-    "react-toastify": "^11.2.0",
-    "robot-heads": "^0.4.0",
-    "tailwindcss": "^4.3.5",
-    "tough-cookie": "^6.1.0"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@babel/core": "^8.1.4",
     "@rolldown/plugin-babel": "^0.3.2",
     "@types/babel__core": "^7.20.5",
-    "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -39,6 +28,6 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "oxlint": "^1.96.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   }
 }
