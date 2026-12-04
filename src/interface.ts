@@ -104,13 +104,24 @@ interface durationInterface {
   minutes: number
 }
 
+export interface wakatimeProjectInterface {
+  urlencoded_name: string
+  created_at: string
+  last_heartbeat_at: string
+  repository?: {
+    html_url?: string
+    description?: string
+    name?: string
+  }
+}
+
 export interface wakatimeInterface {
   coding_in_a_week: {
     categories: durationInterface[]
     languages: durationInterface[]
     daily_average_including_other_language: number
   }
-  projects: unknown[]
+  projects: wakatimeProjectInterface[]
 }
 
 export interface portfolioInterface {
