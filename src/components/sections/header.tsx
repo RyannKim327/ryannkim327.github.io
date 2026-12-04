@@ -4,6 +4,7 @@ const links = [
   { label: "Projects", href: "#projects" },
   { label: "Certificates", href: "#certificates" },
   { label: "Writing", href: "#writing" },
+  { label: "Downloads", href: "#/download" },
 ]
 
 export default function Header() {

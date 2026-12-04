@@ -34,6 +34,8 @@ export interface AdminResult<T = unknown> {
   code?: string
   time?: number
   status?: number
+  pages?: number
+  count?: number
   [key: string]: unknown
 }
 
@@ -62,6 +64,43 @@ function errorResult<T>(error: unknown): AdminResult<T> {
   return {
     error: error instanceof Error ? error.message : String(error),
     status: 500,
+  }
+}
+
+export async function getResponse<T>(
+  endpoint: string,
+  params?: Record<string, unknown>,
+  attempt = 0,
+): Promise<AdminResult<T>> {
+  try {
+    const { data, status } = await client.get(endpoint, { params })
+    return normalizeResult<T>(data, status)
+  } catch (error) {
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+      return getResponse<T>(endpoint, params, attempt + 1)
+    }
+    console.error(`GET ${endpoint} failed`, error)
+    return errorResult<T>(error)
+  }
+}
+
+export async function post<T>(
+  endpoint: string,
+  body?: unknown,
+  params?: Record<string, unknown>,
+): Promise<AdminResult<T>> {
+  try {
+    const { data, status } = await client.post(endpoint, body, {
+      params,
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+    })
+    return normalizeResult<T>(data, status)
+  } catch (error) {
+    return errorResult<T>(error)
   }
 }
 
