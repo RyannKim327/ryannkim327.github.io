@@ -5,6 +5,14 @@ import type { devInterface, wakatimeInterface } from "@/interface"
 const fallbackAbout =
   "I am Ryann Kim M. Sesgundo, a graduate of Bachelor of Science in Information Technology. I focus on web development and scripting for automation, using artificial intelligence to build projects that help people with their daily needs."
 
+function decodeProjectName(name: string) {
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
+  }
+}
+
 export default function About({
   dev,
   wakatime,
@@ -16,6 +24,18 @@ export default function About({
   const education = dev?.education ?? []
   const week = wakatime?.coding_in_a_week
   const languages = week?.languages.slice(0, 5) ?? []
+  const topProjects = [...(wakatime?.projects ?? [])]
+    .sort(
+      (a, b) =>
+        new Date(b.last_heartbeat_at).getTime() -
+        new Date(a.last_heartbeat_at).getTime(),
+    )
+    .slice(0, 5)
+    .map((project) => ({
+      ...project,
+      key: project.urlencoded_name,
+      name: decodeProjectName(project.urlencoded_name),
+    }))
   const totalMinutes =
     week?.categories.reduce(
       (sum, category) => sum + category.hours * 60 + category.minutes,
@@ -125,6 +145,44 @@ export default function About({
                 ) : null}
               </dl>
             </div>
+
+            {topProjects.length > 0 ? (
+              <div className="panel-sm p-6">
+                <h3 className="font-hand text-2xl text-accent-2">
+                  Currently maintaining
+                </h3>
+                <ol className="mt-4 space-y-2">
+                  {topProjects.map((project, index) => (
+                    <li
+                      key={project.key}
+                      className="flex items-center gap-3 text-sm"
+                    >
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-accent/15 text-[10px] font-extrabold">
+                        {index + 1}
+                      </span>
+                      {project.repository?.html_url ? (
+                        <a
+                          href={project.repository.html_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="min-w-0 flex-1 truncate font-semibold underline decoration-accent/50 decoration-2 underline-offset-4 hover:text-accent"
+                        >
+                          {project.name}
+                        </a>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate font-semibold">
+                          {project.name}
+                        </span>
+                      )}
+                      <span className="shrink-0 text-xs text-muted">
+                        {new Date(project.last_heartbeat_at).toLocaleDateString()}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-xs text-muted">via WakaTime</p>
+              </div>
+            ) : null}
 
             {week ? (
               <div className="panel-sm p-6">
